@@ -167,7 +167,7 @@ export default function Login({ onSuccess }) {
 
             {/* Social icons */}
             <div className="social-icons">
-                <a href="#!" aria-label="Google">
+                <a href="http://localhost:8081/oauth2/authorization/google" aria-label="Google">
                     <i className="fab fa-google" />
                 </a>
                 <a href="#!" aria-label="Facebook">

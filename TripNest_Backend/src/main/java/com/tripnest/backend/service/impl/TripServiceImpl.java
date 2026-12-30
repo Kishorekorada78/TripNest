@@ -39,11 +39,14 @@ import com.tripnest.backend.repository.UserRepository;
 import com.tripnest.backend.repository.TripMemberRepository;
 import com.tripnest.backend.repository.DocumentRepository;
 import com.tripnest.backend.service.TripService;
+import com.tripnest.backend.service.TripStoryService;
+import lombok.extern.slf4j.Slf4j;
 
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class TripServiceImpl implements TripService {
 
     private final TripRepository tripRepository;
@@ -57,6 +60,8 @@ public class TripServiceImpl implements TripService {
     private final TripMemberRepository tripMemberRepository;
 
     private final DocumentRepository documentRepository;
+
+    private final TripStoryService tripStoryService;
     
     private User getCurrentUser() {
 
@@ -82,6 +87,18 @@ public class TripServiceImpl implements TripService {
             if (trip.getStatus() != expected) {
                 trip.setStatus(expected);
                 tripRepository.save(trip);
+                if (expected == TripStatus.COMPLETED) {
+                    Long tripId = trip.getId();
+                    java.util.concurrent.CompletableFuture.runAsync(() -> {
+                        try {
+                            // Give some time for the status update transaction to commit
+                            Thread.sleep(1000);
+                            tripStoryService.processTripStory(tripId);
+                        } catch (Exception e) {
+                            log.error("Failed to run async trip story processing", e);
+                        }
+                    });
+                }
             }
         }
     }

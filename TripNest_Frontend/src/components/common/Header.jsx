@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
 import { Menu, Plus, Bell, Calendar, Search } from 'lucide-react';
 import { getTripStatus } from '../../utils/date';
@@ -7,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { formatCurrency } from '../../utils/currency';
 
 const Header = ({ activePage, onMenuClick, onAddTripClick }) => {
+  const navigate = useNavigate();
   const { 
     profile, 
     trips, 
@@ -209,13 +211,26 @@ const Header = ({ activePage, onMenuClick, onAddTripClick }) => {
                     <p className="text-xs text-slate-400 italic text-center py-4">No unread notifications</p>
                   ) : (
                     systemNotifications.map(n => (
-                      <div key={n.id} className="flex justify-between items-start gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100/50 dark:border-slate-800">
+                      <div 
+                        key={n.id} 
+                        onClick={() => {
+                          if (n.type === 'TRIP_STORY_READY') {
+                            markNotificationRead(n.id);
+                            setShowNotifications(false);
+                            navigate(`/trips/${n.referenceId}?tab=notes`);
+                          }
+                        }}
+                        className={`flex justify-between items-start gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100/50 dark:border-slate-800 ${n.type === 'TRIP_STORY_READY' ? 'cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors' : ''}`}
+                      >
                         <div className="min-w-0">
                           <h5 className="text-[11px] font-bold text-slate-700 dark:text-slate-200">{n.title}</h5>
                           <p className="text-[10px] text-slate-450 dark:text-slate-500 mt-0.5 leading-normal">{n.message}</p>
                         </div>
                         <button 
-                          onClick={() => markNotificationRead(n.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            markNotificationRead(n.id);
+                          }}
                           className="text-[10px] text-slate-400 hover:text-[#0e87da] dark:hover:text-sky-400 font-bold whitespace-nowrap"
                         >
                           Dismiss

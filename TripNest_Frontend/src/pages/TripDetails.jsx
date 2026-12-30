@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
 import { formatDate, formatDateRange } from '../utils/date';
 import { formatCurrency } from '../utils/currency';
 import { getBudgetSummary } from '../services/budgetService';
 import { getExpensesAnalytics } from '../services/expenseService';
+import TripStoryView from '../components/tripstory/TripStoryView';
 import { 
   ArrowLeft, 
   LayoutDashboard, 
@@ -38,8 +40,25 @@ const TripDetails = ({ activeTripId, setActivePage }) => {
     removeTripMember
   } = useAppContext();
 
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+
   // Selected sub-tab
-  const [activeTab, setActiveTab] = useState('overview'); // overview, timeline, budget, travelers, documents, notes
+  const [activeTab, setActiveTab] = useState(tabParam || 'overview'); // overview, timeline, budget, travelers, documents, notes
+
+  // Sync state if search param changes
+  useEffect(() => {
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
+  // Sync search param if tab changes
+  useEffect(() => {
+    if (activeTab) {
+      setSearchParams({ tab: activeTab }, { replace: true });
+    }
+  }, [activeTab]);
 
   // Modal / Form input states
   const [expenseForm, setExpenseForm] = useState({ title: '', category: 'Transport', amount: '', date: '' });
@@ -943,49 +962,61 @@ const TripDetails = ({ activeTripId, setActivePage }) => {
 
         {/* NOTES PANEL */}
         {activeTab === 'notes' && (
-          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm dark:bg-slate-900 dark:border-slate-850 animate-fade-in space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-lg font-bold text-slate-800 dark:text-white">Trip Notes</h3>
-                <p className="text-xs text-slate-400 mt-0.5">Keep track of flight rules, packing tips, or emergency instructions.</p>
+          <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm dark:bg-slate-900 dark:border-slate-850 animate-fade-in space-y-6">
+            
+            {/* Automatic Trip Story Section */}
+            <TripStoryView tripId={trip.id} />
+
+            {/* Visual Divider */}
+            <hr className="border-slate-150 dark:border-slate-800" />
+
+            {/* Personal Notes Section */}
+            <div className="space-y-4">
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-1.5">
+                    📝 Personal Notes
+                  </h3>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Keep track of flight rules, packing tips, or emergency instructions.</p>
+                </div>
+                
+                {hasUnsavedNotes && (
+                  <span className="text-[10px] text-amber-500 font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1 rounded-lg animate-pulse">
+                    Unsaved Changes
+                  </span>
+                )}
               </div>
-              
-              {hasUnsavedNotes && (
-                <span className="text-xs text-amber-500 font-bold bg-amber-50 dark:bg-amber-950/20 px-2.5 py-1 rounded-lg">
-                  Unsaved Changes
-                </span>
-              )}
-            </div>
 
-            <textarea
-              value={notesText}
-              onChange={(e) => {
-                setNotesText(e.target.value);
-                setHasUnsavedNotes(true);
-              }}
-              rows="12"
-              placeholder="Start drafting travel rules, reservations notes, emergency contacts, local details..."
-              className="w-full p-4 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 text-sm dark:bg-slate-800 dark:border-slate-700 dark:text-white leading-relaxed font-mono"
-            />
-
-            <div className="flex justify-end gap-3">
-              <button
-                disabled={!hasUnsavedNotes}
-                onClick={() => {
-                  setNotesText(trip.notes || '');
-                  setHasUnsavedNotes(false);
+              <textarea
+                value={notesText}
+                onChange={(e) => {
+                  setNotesText(e.target.value);
+                  setHasUnsavedNotes(true);
                 }}
-                className="px-4 py-2 text-sm border border-slate-200 rounded-xl font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-750 dark:text-slate-400 dark:hover:bg-slate-850 disabled:opacity-40 disabled:hover:bg-transparent"
-              >
-                Discard
-              </button>
-              <button
-                disabled={!hasUnsavedNotes}
-                onClick={handleSaveNotes}
-                className="px-4 py-2 text-sm bg-indigo-650 hover:bg-indigo-755 text-white rounded-xl font-semibold shadow disabled:opacity-40 transition-colors"
-              >
-                Save Notes
-              </button>
+                rows="8"
+                placeholder="Start drafting travel rules, reservations notes, emergency contacts, local details..."
+                className="w-full p-4 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0e87da]/20 focus:border-[#0e87da] text-xs dark:bg-slate-800 dark:border-slate-700 dark:text-white leading-relaxed font-mono"
+              />
+
+              <div className="flex justify-end gap-3">
+                <button
+                  disabled={!hasUnsavedNotes}
+                  onClick={() => {
+                    setNotesText(trip.notes || '');
+                    setHasUnsavedNotes(false);
+                  }}
+                  className="px-4 py-2 text-xs border border-slate-200 rounded-xl font-semibold text-slate-500 hover:bg-slate-50 dark:border-slate-750 dark:text-slate-400 dark:hover:bg-slate-850 disabled:opacity-40 disabled:hover:bg-transparent"
+                >
+                  Discard
+                </button>
+                <button
+                  disabled={!hasUnsavedNotes}
+                  onClick={handleSaveNotes}
+                  className="px-4 py-2 text-xs bg-[#0e87da] hover:bg-[#0c76c0] text-white rounded-xl font-semibold shadow disabled:opacity-40 transition-colors"
+                >
+                  Save Notes
+                </button>
+              </div>
             </div>
           </div>
         )}

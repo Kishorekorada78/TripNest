@@ -2,6 +2,7 @@ package com.tripnest.backend.config;
 
 import com.tripnest.backend.security.CustomUserDetailsService;
 import com.tripnest.backend.security.JwtAuthenticationFilter;
+import com.tripnest.backend.security.OAuth2AuthenticationSuccessHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +23,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final CustomUserDetailsService customUserDetailsService;
+    private final OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -70,7 +72,11 @@ public class SecurityConfig {
 
                 		        "/swagger-ui/**",
 
-                		        "/swagger-ui.html"
+                		        "/swagger-ui.html",
+
+                		        "/oauth2/**",
+
+                		        "/login/oauth2/**"
 
                 		).permitAll()
 
@@ -78,6 +84,17 @@ public class SecurityConfig {
 
                         .anyRequest().authenticated()
 
+                )
+
+                .oauth2Login(oauth2 -> oauth2
+                        .successHandler(oAuth2AuthenticationSuccessHandler)
+                )
+
+                .exceptionHandling(exceptions -> exceptions
+                        .defaultAuthenticationEntryPointFor(
+                                new org.springframework.security.web.authentication.HttpStatusEntryPoint(org.springframework.http.HttpStatus.FORBIDDEN),
+                                new org.springframework.security.web.util.matcher.AntPathRequestMatcher("/api/**")
+                        )
                 )
 
                 .authenticationProvider(authenticationProvider())

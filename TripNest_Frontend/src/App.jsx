@@ -9,18 +9,29 @@ import Calendar from './pages/Calendar';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 import DestinationsPage from './pages/Destinations/DestinationsPage';
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate, useParams } from "react-router-dom";
 import AuthPage from "./pages/Auth/AuthPage";
 import Analytics from './pages/Analytics';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminUsers from './pages/admin/AdminUsers';
 import AdminTrips from './pages/admin/AdminTrips';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
+import TripStoryTrackingManager from './components/tripstory/TripStoryTrackingManager';
 
 const AppContent = ({ initialPage = 'dashboard' }) => {
   // Navigation states: 'dashboard' | 'trips' | 'planner' | 'calendar' | 'profile' | 'settings' | 'trip-details' | 'destinations'
   const [activePage, setActivePage] = useState(initialPage);
   const [selectedTripId, setSelectedTripId] = useState('');
+  
+  const { tripId } = useParams();
+
+  useEffect(() => {
+    if (tripId) {
+      const id = isNaN(Number(tripId)) ? tripId : Number(tripId);
+      setSelectedTripId(id);
+      setActivePage('trip-details');
+    }
+  }, [tripId]);
 
   // Shortcut state to trigger create trip modal inside Trips from Header button
   const [isCreateOpenShortcut, setIsCreateOpenShortcut] = useState(false);
@@ -148,6 +159,7 @@ const AppContent = ({ initialPage = 'dashboard' }) => {
       onAddTripClick={handleAddTripClick}
     >
       {renderActivePage()}
+      <TripStoryTrackingManager />
     </MainLayout>
   );
 };
@@ -160,6 +172,7 @@ function App() {
           <Route path="/" element={<AuthPage />} />
           <Route path="/login" element={<AuthPage />} />
           <Route path="/dashboard" element={<AppContent />} />
+          <Route path="/trips/:tripId" element={<AppContent />} />
           <Route path="/admin" element={<AppContent initialPage="admin" />} />
           <Route path="/admin/dashboard" element={<AppContent initialPage="admin" />} />
           <Route path="/admin/users" element={<AppContent initialPage="admin-users" />} />

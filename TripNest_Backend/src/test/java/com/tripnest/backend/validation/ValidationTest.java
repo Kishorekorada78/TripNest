@@ -175,4 +175,11 @@ public class ValidationTest {
         mockMvc.perform(get("/api/trips"))
                 .andExpect(status().isForbidden());
     }
+
+    @Test
+    void testLocationSampleDeserialization() throws Exception {
+        String jsonWithZ = "{\"latitude\":12.9716,\"longitude\":77.5946,\"accuracy\":10.0,\"recordedAt\":\"2026-09-02T12:27:09.123Z\"}";
+        com.tripnest.backend.dto.request.LocationSampleRequest req = objectMapper.readValue(jsonWithZ, com.tripnest.backend.dto.request.LocationSampleRequest.class);
+        org.junit.jupiter.api.Assertions.assertNotNull(req.getRecordedAt());
+    }
 }

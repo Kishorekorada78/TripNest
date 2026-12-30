@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { initialProfile, initialTrips, initialSettings } from '../data/seedData';
+import { initialProfile, initialSettings } from '../data/seedData';
 import { getMyTrips, updateTrip as updateTripApi, getTripById } from "../services/tripService";
 import { createExpense as createExpenseApi, deleteExpense as deleteExpenseApi } from "../services/expenseService";
 import { getProfile as getProfileApi, updateProfile as updateProfileApi } from "../services/userService";
@@ -494,6 +494,30 @@ export const AppProvider = ({ children }) => {
     await loadPendingInvitations();
   };
 
+  const handleOAuthSuccess = async (token) => {
+    localStorage.setItem("token", token);
+    const response = await getProfileApi();
+    const user = response?.data?.data;
+    if (user) {
+      setProfile({
+        name: user.fullName || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        country: user.country || "",
+        bio: user.bio || "",
+        photo: user.photo || "",
+        travelStyle: user.travelStyle || "",
+        emergencyContact: user.emergencyContact || "",
+        role: user.role || ""
+      });
+      await loadTrips();
+      await loadNotifications();
+      await loadPendingInvitations();
+      return user;
+    }
+    throw new Error("Failed to load profile");
+  };
+
   const updateProfile = async (updatedProfile) => {
     try {
       const response = await updateProfileApi({
@@ -573,6 +597,7 @@ export const AppProvider = ({ children }) => {
       addDocument,
       deleteDocument,
       loginUser,
+      handleOAuthSuccess,
       updateProfile,
       updateSettings,
       logoutUser,
